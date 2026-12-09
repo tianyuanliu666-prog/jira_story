@@ -1,0 +1,47 @@
+services:
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+  api:
+    build: ./api
+    
+    depends_on:
+      db:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:5000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  
+  db:
+    image: mysql:8.4
+    container_name: jira_story-db
+    env_file:
+      - db.env
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/MYSQL_ROOT_PASSWORD
+    secrets:
+      - MYSQL_ROOT_PASSWORD
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","localhost"]
+      interval : 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
+
+secrets:
+  MYSQL_ROOT_PASSWORD:
+    file: ./MYSQL_ROOT_PASSWORD_FILE
