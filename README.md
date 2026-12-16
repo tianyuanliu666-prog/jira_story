@@ -658,3 +658,150 @@ Expected response:
 ✅ `env_file` externalizes environment variables for easier configuration management.
 
 ✅ Docker Compose provides built-in service discovery through service-name DNS resolution.
+
+
+
+
+# GitHub Actions CI Pipeline
+
+This project uses GitHub Actions to automatically validate, test, and publish Docker images.
+
+## Workflow Location
+
+`.github/workflows/ci.yml`
+
+## Trigger Events
+
+The workflow runs when:
+
+- A Pull Request is opened or updated against the `main` branch.
+- Code is pushed to the `main` branch.
+- The workflow is manually triggered using `workflow_dispatch`.
+
+## Pipeline Stages
+
+### 1. Validate Docker Compose
+
+The `validate` job verifies that the Docker Compose configuration is valid.
+
+**Command executed:**
+
+```bash
+docker compose config --quiet
+```
+
+This step ensures that the Compose file contains no syntax or configuration errors before deployment.
+
+---
+
+### 2. Smoke Test
+
+The `smoke` job starts all services and checks that the application is healthy.
+
+**Commands executed:**
+
+```bash
+docker compose up -d --build --wait
+```
+
+```bash
+curl -f http://localhost:8080/api/health
+```
+
+The health endpoint must return a successful response.
+
+The environment is cleaned up afterwards using:
+
+```bash
+docker compose down -v
+```
+
+---
+
+### 3. Push Docker Image
+
+The `push-image` job runs only when changes are merged into the `main` branch.
+
+This job:
+
+1. Logs in to Docker Hub using GitHub Secrets.
+2. Builds the API image.
+3. Pushes the image to Docker Hub.
+
+**Image tag format:**
+
+```text
+<dockerhub-username>/jira-api:<github-sha>
+```
+
+**Example:**
+
+```text
+tianyuanliu666/jira-api:4c83c477f4e1718c
+```
+
+This provides a unique image version for every commit.
+
+---
+
+## Secrets
+
+The following GitHub Secrets are required:
+
+- `DOCKERHUB_USERNAME`
+- `DOCKERHUB_TOKEN`
+
+**Configuration Location:**
+
+```text
+Your Repository
+    ↓
+Settings
+    ↓
+Secrets and variables
+    ↓
+Actions
+```
+
+Sensitive credentials are never stored in the repository.
+
+---
+
+## Branch Protection
+
+The `main` branch is protected by GitHub Branch Protection Rules.
+
+**Configuration Location:**
+
+```text
+Settings
+    ↓
+Branches
+    ↓
+Add Branch Protection Rule
+```
+
+**Requirements:**
+
+- Pull Requests must be used for merging.
+- CI checks must pass before merging.
+- Direct pushes to `main` are restricted.
+
+---
+
+## CI Workflow Diagram
+
+```text
+       Pull Request / Push
+                |
+                v
+        Validate Compose
+                |
+                v
+           Smoke Test
+                |
+                v
+           Push Image
+        (main branch only)
+```
+
