@@ -63,7 +63,7 @@ jobs:
       - validate
       - smoke 
     
-    if: github.ref =='refs/heads/main'
+    # if: github.ref =='refs/heads/main'
 
     steps:
       - name: Checkout repo code
