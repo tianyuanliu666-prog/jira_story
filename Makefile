@@ -1,5 +1,5 @@
 prepare:
-    cp db.env.example db.env
+	cp db.env.example db.env
 	echo "root123" > MYSQL_ROOT_PASSWORD_FILE
 
 validate:
