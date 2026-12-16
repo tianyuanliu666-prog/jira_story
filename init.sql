@@ -1,0 +1,7 @@
+USE board;
+
+CREATE TABLE IF NOT EXISTS board(
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  board_num INT NOT NULL
+);

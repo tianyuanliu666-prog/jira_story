@@ -1,0 +1,75 @@
+name: CI
+
+on: 
+  push:  
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+    
+jobs:
+  validate:
+    name: check docker compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo code
+        uses: actions/checkout@v4
+
+      - name: Create test env file
+        run: make prepare
+      
+      - name: Validate Docker Compose
+        run: make validate
+
+  smoke:
+    name: curl checking after three services runing 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo code
+        uses: actions/checkout@v4
+
+      - name: Create test env file
+        run: make prepare
+
+      - name: Start services and test health check
+        run: make smoke
+
+      - name: Show logs if failed
+        if: failure()
+        run: docker compose logs 
+
+      - name: Cleanup
+        if: always()
+        run: make clean
+
+  push-image:
+    name: push docker image to docker hub
+    runs-on: ubuntu-latest
+
+    needs :
+      - validate
+      - smoke 
+    
+    if: github.ref =='refs/heads/main'
+
+    steps:
+      - name: Checkout repo code
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3 
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}  
+      
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: ./api/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/jira-api:${{ github.sha }}
+
